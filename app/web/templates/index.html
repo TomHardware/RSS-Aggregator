@@ -117,7 +117,24 @@
             {% set items = articles.items %}
             {% include "_cards.html" %}
         {% else %}
-            <p class="empty view-empty"><span class="glyph">{{ view_meta.glyph }}</span>{{ view_meta.empty }}</p>
+            <div class="empty view-empty">
+                <span class="glyph">{{ view_meta.glyph }}</span>
+                <p>{{ view_meta.empty }}</p>
+                <p class="view-empty-cta">
+                    {% if current_view == 'unread' %}
+                        <a class="btn btn-primary" href="{{ url_for('web.index') }}">{{ _('view_cta_all') }}</a>
+                    {% elif current_view == 'starred' %}
+                        <a class="btn btn-primary" href="{{ url_for('web.index') }}">{{ _('view_cta_browse') }}</a>
+                    {% elif current_view == 'today' %}
+                        <a class="btn" href="{{ url_for('web.index') }}">{{ _('view_cta_all') }}</a>
+                        <form action="{{ url_for('web.refresh_all') }}" method="post" style="display:inline">
+                            <button type="submit" class="btn btn-primary">{{ _('gui_refresh_all') }}</button>
+                        </form>
+                    {% else %}
+                        <a class="btn btn-primary" href="{{ url_for('web.console') }}">{{ _('gui_add_feed') }}</a>
+                    {% endif %}
+                </p>
+            </div>
         {% endif %}
     </div>
 
@@ -146,6 +163,7 @@
     <p><kbd>o</kbd> {{ _('shortcut_open') }} · <kbd>s</kbd> {{ _('mark_bookmark') }} · <kbd>m</kbd> {{ _('mark_read') }}</p>
     <p><kbd>/</kbd> {{ _('shortcut_search') }} · <kbd>?</kbd> {{ _('shortcuts') }}</p>
     <p><kbd>Ctrl</kbd> + <kbd>k</kbd> {{ _('shortcut_palette') }}</p>
+    <p><kbd>g</kbd> {{ _('shortcut_goto') }} <kbd>a</kbd>/<kbd>u</kbd>/<kbd>s</kbd>/<kbd>t</kbd></p>
 </div>
 
 <!-- 右侧快捷添加 -->

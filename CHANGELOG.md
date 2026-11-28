@@ -8,6 +8,48 @@
 
 ---
 
+## [2.1.2] - 2026-10-24
+
+测试隔离与交互版本：视图内分页不再串味，新增键盘跳转，测试产物全部移出项目目录。
+Test isolation and interaction release: view-aware pagination, keyboard view jumps, and all test artefacts moved outside the project.
+
+### 新增功能 / Added
+
+- **键盘跳视图**：按 `g` 再按 `a` / `u` / `s` / `t`，即可在全部、未读、收藏、今天之间切换。
+- *Keyboard view jumps: press `g` followed by `a`, `u`, `s` or `t` to switch between All, Unread, Bookmarked and Today.*
+- **空状态给出下一步**：没有内容时不再是干巴巴一行字，而是给出可点的动作，比如「查看全部文章」或「立即抓取」。
+- *Empty states offer a next step: instead of a bare sentence, each empty view shows an action such as show all articles or fetch now.*
+- **视图分页保持一致**：在某个视图里滚动加载更多，结果仍然属于该视图。
+- *Pagination stays inside the view: loading more while inside a view keeps returning that view's articles.*
+- **分页接口支持视图**：`/api/articles?view=unread|starred|today` 与网页筛选结果完全一致。
+- *The API understands views: `/api/articles?view=unread|starred|today` matches the web filters exactly.*
+- **统一测试入口**：新增 `run_tests.py`，一条命令跑完全部套件。
+- *A single test entry point: `run_tests.py` runs every suite with one command.*
+- 测试产物统一写到项目外的 `_test-artifacts/`，运行结束后自动清理，并按套件分目录便于排查。
+- *Test artefacts go to `_test-artifacts/` outside the project, are cleaned up afterwards, and are grouped per suite for debugging.*
+- 运行测试时不再生成 `__pycache__`，项目目录保持干净。
+- *Test runs no longer create `__pycache__`, keeping the project directory clean.*
+- **交付前自动兜底清理**：入口脚本会在结束时删除项目内残留的数据库、日志与字节码。
+- *Automatic safety net before release: the entry script removes any leftover database, log or bytecode file from the project.*
+
+### 修复 / Fixed
+
+- **视图内「加载更多」会跳出当前视图**：分页接口不认识 `view` 参数，翻页后混入了其它文章。
+- *Load more escaped the current view: the paging endpoint ignored the `view` parameter, so the next page mixed in other articles.*
+- **今天视图在接口层缺失**：只有网页支持，`/api/articles` 不支持。
+- *The Today view was missing from the API: only the web page supported it.*
+
+### 兼容性 / Compatibility
+
+- 数据库结构不变，无需迁移。
+- *The database schema is unchanged, so no migration is needed.*
+- 未引入任何第三方依赖。
+- *No third-party dependency was added.*
+- 仓库地址迁移到 `https://github.com/TomHardware/RSS-Aggregator`，代码与上一版完全一致。
+- *The repository moved to `https://github.com/TomHardware/RSS-Aggregator` with the code identical to the previous release.*
+- 新增 `test_v212_bugs.py`（13 例）。
+- *Adds `test_v212_bugs.py` with 13 cases.*
+
 ## [2.1.1] - 2026-10-20
 
 视图与观感版本：每个视图拥有独立的视觉身份，切换时整块工作区随之变化，并清理了误提交的运行时产物。

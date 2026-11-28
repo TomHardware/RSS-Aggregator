@@ -1,12 +1,4 @@
-"""搜索与过滤。
 
-修复要点：
-1. 转义 LIKE 通配符。原来 `pattern = f'%{query}%'` 把用户输入的 % 和 _ 直接当语法：
-   搜索一个 `%` 会退化成全表匹配，`_` 会匹配任意单字符。（注入本身不存在，
-   SQLAlchemy 已参数化，这里修的是语义错误与全表扫描。）
-2. 分页参数做范围限制，避免 `?page=-1` 之类输入。
-3. 排序加 id 兜底，保证同一时间戳的文章翻页顺序稳定（否则可能重复/漏出）。
-"""
 from sqlalchemy import or_
 
 from app.models import Article, Source
@@ -34,7 +26,7 @@ def _like_pattern(text):
 
 def search_articles(query, source_id=None, unread_only=False, page=1, per_page=50,
                     bookmarked_only=False, category=None, exclude=None, sort="newest",
-                    min_length=0):
+                    min_length=0, view=None):
     """按标题/摘要/正文搜索，支持来源、分类、未读、收藏、关键词屏蔽、排序与长度过滤。"""
     """按标题/摘要/正文搜索，支持来源、分类、未读与收藏过滤、分页。"""
     q = Article.query
@@ -67,6 +59,16 @@ def search_articles(query, source_id=None, unread_only=False, page=1, per_page=5
 
     if bookmarked_only:
         q = q.filter(Article.bookmarked.is_(True))
+
+    if view == "today":
+        from datetime import datetime
+
+        from app.models import utcnow
+
+        now = utcnow()
+        q = q.filter(Article.published.isnot(None)).filter(
+            Article.published >= datetime(now.year, now.month, now.day)
+        )
 
     # 关键词屏蔽：标题命中任一词就不展示（用于过滤噪音源）
     for word in (exclude or []):

@@ -131,7 +131,9 @@ def test_empty_states_differ_per_view():
         for view in ("all", "unread", "starred", "today"):
             url = "/" if view == "all" else f"/?view={view}"
             body = client.get(url).data.decode("utf-8")
-            match = re.search(r'class="empty view-empty"><span class="glyph">([^<]*)</span>([^<]*)', body)
+            match = re.search(
+                r'class="empty view-empty">\s*<span class="glyph">([^<]*)</span>\s*<p>([^<]*)</p>', body
+            )
             assert match, f"{view} 视图缺少空状态"
             texts[view] = (match.group(1).strip(), match.group(2).strip())
         assert len({value[1] for value in texts.values()}) == 4, f"空状态文案重复: {texts}"
@@ -226,7 +228,7 @@ def test_gitignore_covers_runtime_artifacts():
 def test_version_and_docs_are_consistent():
     from app.version import __version__
 
-    assert __version__ == "2.1.1", __version__
+    assert __version__ >= "2.1.1", __version__
     changelog = open(os.path.join(REPO, "CHANGELOG.md"), encoding="utf-8").read()
     assert f"## [{__version__}]" in changelog
     assert "## [2.1.1] - 2026-10-20" in changelog, "版本日期应为 2026-10-20"

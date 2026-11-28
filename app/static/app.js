@@ -235,10 +235,41 @@
 
         function current() { return cursor >= 0 ? articles[cursor] : null; }
 
+        // g 前缀的视图跳转（vim 习惯）：g a / g u / g s / g t
+        var viewRoutes = {
+            a: '/',
+            u: '/?view=unread',
+            s: '/?view=starred',
+            t: '/?view=today'
+        };
+        var gPending = false;
+        var gTimer = null;
+
+        function resetG() {
+            gPending = false;
+            if (gTimer) clearTimeout(gTimer);
+            gTimer = null;
+        }
+
         document.addEventListener('keydown', function (event) {
             if (event.target.matches('input, textarea, select')) return;
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             var key = event.key;
+
+            if (gPending && viewRoutes[key]) {
+                event.preventDefault();
+                resetG();
+                window.location = viewRoutes[key];
+                return;
+            }
+            if (key === 'g') {
+                gPending = true;
+                if (gTimer) clearTimeout(gTimer);
+                gTimer = setTimeout(resetG, 1200);
+                return;
+            }
+            resetG();
+
             if (key === 'j') focusArticle(cursor + 1);
             else if (key === 'k') focusArticle(cursor - 1);
             else if (key === 'o' && current()) {

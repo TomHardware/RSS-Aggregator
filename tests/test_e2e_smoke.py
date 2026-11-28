@@ -161,7 +161,9 @@ def _strip_tags(html):
 
 
 def main():
-    workdir = tempfile.mkdtemp(prefix="rssagg-smoke-")
+    from artifacts import new_workdir
+
+    workdir = new_workdir(prefix="smoke-")
     db_path = os.path.join(workdir, "smoke.db").replace("\\", "/")
     with open(os.path.join(workdir, "feed.xml"), "w", encoding="utf-8") as fh:
         fh.write(FEED_XML)
@@ -169,7 +171,8 @@ def main():
     with open(config_path, "w", encoding="utf-8") as fh:
         fh.write(CONFIG.format(db_path=db_path, app_port=APP_PORT))
 
-    env = dict(os.environ, RSS_AGGREGATOR_CONFIG=config_path, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
+    env = dict(os.environ, RSS_AGGREGATOR_CONFIG=config_path, PYTHONUTF8="1",
+                       PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1")
     feed_server = subprocess.Popen(
         [PYTHON, "-m", "http.server", str(FEED_PORT), "--bind", "127.0.0.1",
          "--directory", workdir],

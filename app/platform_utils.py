@@ -1,10 +1,4 @@
-"""跨平台适配的小工具。
 
-Windows / macOS / Linux 的差异集中在这几处，统一收在这里，避免散落各文件：
-* 数据目录位置（Windows 用 %APPDATA%，macOS 用 ~/Library/Application Support，Linux 用 XDG）
-* 控制台编码（Windows 默认 GBK，日志里的中文会乱码）
-* 平台名称与可直接复制的启动命令
-"""
 import logging
 import os
 import platform

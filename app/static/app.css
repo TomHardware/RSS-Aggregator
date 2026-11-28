@@ -860,3 +860,12 @@ body[data-view] .card:hover { border-color: color-mix(in srgb, var(--view-tint) 
 @media (prefers-reduced-motion: reduce) {
     .view-hero { animation: none; }
 }
+
+/* v2.1.2：视图空状态的下一步动作 */
+.view-empty p { margin: 6px 0 0; }
+.view-empty-cta {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 14px;
+}

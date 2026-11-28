@@ -1,8 +1,4 @@
-"""统计汇总：给 /stats 页面提供数据。
 
-只用 SQLAlchemy 的聚合查询，不引入图表库；前端用纯 CSS 画柱状图，
-这样自托管环境不需要 CDN 也能显示。
-"""
 import logging
 from datetime import timedelta
 

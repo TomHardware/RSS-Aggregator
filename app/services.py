@@ -1,8 +1,4 @@
-"""共享业务操作层。
 
-Web 路由、网页控制台与桌面 GUI 都调用这里，避免同一套逻辑写三遍。
-所有函数都要求处于 Flask 应用上下文中（桌面 GUI 会在主线程推入上下文）。
-"""
 import logging
 import threading
 

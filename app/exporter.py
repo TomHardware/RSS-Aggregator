@@ -1,10 +1,4 @@
-"""数据导出与备份。
 
-支持三种格式，都是纯标准库实现，不引入新依赖：
-* `export_articles_json` ——完整备份（含订阅源），可用于迁移或再处理；
-* `export_articles_csv`  ——表格软件可直接打开；
-* `export_articles_markdown` ——适合放进笔记软件或做成阅读归档。
-"""
 import csv
 import io
 import json

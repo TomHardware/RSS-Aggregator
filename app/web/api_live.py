@@ -1,13 +1,4 @@
-"""实时接口：分页 JSON / HTML 片段，以及 SSE 任务推送。
 
-设计取舍：
-* `/api/articles` 同时支持 JSON 与 HTML 片段（`html=1`）。前端「加载更多」与
-  「即时搜索」都复用它，**片段由服务端渲染**，避免把文章卡片的模板在 JS 里重写一遍。
-* `/api/events` 用 Server-Sent Events 推送任务状态，替代每 5 秒轮询；
-  浏览器不支持或断线时，前端会退回轮询，功能不受影响。
-
-SSE 是长连接：这里限制单次连接的最长时间并发送心跳，避免代理层超时或线程堆积。
-"""
 import json
 import logging
 import time
@@ -37,6 +28,7 @@ def _parse_filters():
         "bookmarked": request.args.get("bookmarked", "false").lower() == "true",
         "category": (request.args.get("category") or "").strip(),
         "sort": (request.args.get("sort") or "newest").strip(),
+        "view": (request.args.get("view") or "").strip(),
         "exclude": [item.strip() for item in
                     (request.args.get("exclude") or "").replace("，", ",").split(",")
                     if item.strip()],
@@ -61,11 +53,19 @@ def api_articles():
     filters = _parse_filters()
     page, limit = _page_args()
 
+    # 视图过滤必须带进分页接口，否则列表里滚动加载的第二页会跳出当前视图
+    view = filters["view"]
+    if view == "unread":
+        filters["unread"] = True
+    elif view == "starred":
+        filters["bookmarked"] = True
+
     pagination = search_articles(
         filters["q"], filters["source_id"], filters["unread"],
         page=page, per_page=limit, bookmarked_only=filters["bookmarked"],
         category=filters["category"] or None,
         exclude=filters["exclude"], sort=filters["sort"],
+        view=view if view in ("today",) else None,
     )
     items = list(pagination.items)
 

@@ -1,13 +1,4 @@
-"""OPML 导入 / 导出。
 
-修复要点：
-1. `outline.getparent()` 是 lxml 的 API，stdlib `xml.etree.ElementTree` 没有，
-   原实现每次导入都抛 AttributeError，被宽泛的 except 吞掉后返回 (0, 1)——
-   也就是「一键迁移订阅」从来没能用。这里自己建父节点映射。
-2. 导入的订阅地址同样要过 SSRF 校验。
-3. 单条记录失败不再中断整批导入（用 savepoint 隔离），并且不再吞掉异常细节。
-4. 导出改为 utf-8 字节流 + XML 声明，避免声明与实际编码不一致。
-"""
 import logging
 from xml.etree import ElementTree as ET
 

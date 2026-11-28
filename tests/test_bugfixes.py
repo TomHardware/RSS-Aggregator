@@ -14,6 +14,10 @@ import traceback
 from unittest import mock
 from xml.etree import ElementTree as ET
 
+# 运行测试时不要生成 __pycache__（否则会留在项目目录里）
+sys.dont_write_bytecode = True
+os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO not in sys.path:
     sys.path.insert(0, REPO)
@@ -62,7 +66,10 @@ class Env:
     """一个隔离的应用环境：临时工作目录 + 临时配置 + 临时数据库。"""
 
     def __init__(self, scheduler_enabled=False, name="cfg.yaml"):
-        self.tmp = tempfile.mkdtemp(prefix="rssagg-test-")
+        # 产物统一放到项目外的独立目录（见 tests/artifacts.py）
+        from artifacts import new_workdir
+
+        self.tmp = new_workdir(prefix="unit-")
         self.cwd = os.getcwd()
         self.scheduler_enabled = scheduler_enabled
         self.cfg = os.path.join(self.tmp, name)
