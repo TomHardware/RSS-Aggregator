@@ -242,6 +242,10 @@ class ConfigLoader:
         flask_config["SECURITY_CSRF_ORIGIN_CHECK"] = as_bool(
             "security", "csrf_origin_check", security.get("csrf_origin_check"), True
         )
+
+        flask_config["TRUST_PROXY_HEADERS"] = as_bool(
+            "security", "trust_proxy_headers", security.get("trust_proxy_headers"), False
+        )
         flask_config["SECURITY_SESSION_COOKIE_SECURE"] = as_bool(
             "security", "session_cookie_secure", security.get("session_cookie_secure"), False
         )

@@ -100,7 +100,7 @@ def main(argv):
             try:
                 passed = int(parts[1])
                 total_all = int(parts[3])
-                bad = int(parts[6]) if len(parts) > 6 else 0
+                bad = int(parts[5]) if len(parts) > 5 else 0
             except (IndexError, ValueError):
                 passed, total_all, bad = 0, 0, 1
             total += passed

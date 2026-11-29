@@ -6,7 +6,7 @@ from flask import current_app, has_app_context
 from sqlalchemy.exc import IntegrityError
 
 from app import db
-from app.models import Source
+from app.models import MAX_SOURCE_URL_CHARS, Source
 from app.urlsafety import is_safe_url
 
 logger = logging.getLogger(__name__)
@@ -85,6 +85,15 @@ def import_opml(opml_content, allow_private=None):
         if not xml_url:
             continue  # 分类节点，没有订阅地址
 
+        # 超长地址必须拒绝：截断后保存的地址已经不是用户导入的那个，
+        # 会导致订阅失败或指向意料之外的路径。
+        if len(xml_url) > MAX_SOURCE_URL_CHARS:
+            logger.warning(
+                "跳过过长的订阅地址（%d 字符，上限 %d）", len(xml_url), MAX_SOURCE_URL_CHARS
+            )
+            failed += 1
+            continue
+
         if not is_safe_url(xml_url, allow_private=allow_private):
             logger.warning("跳过被安全策略拒绝的订阅地址: %s", xml_url)
             failed += 1
@@ -96,7 +105,7 @@ def import_opml(opml_content, allow_private=None):
         label = (outline.get("text") or outline.get("title") or xml_url).strip()
         source = Source(
             name=label[:200],
-            url=xml_url[:500],
+            url=xml_url,
             category=(_category_of(outline, parents) or DEFAULT_CATEGORY)[:100],
         )
         try:

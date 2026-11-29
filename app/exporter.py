@@ -69,6 +69,13 @@ def export_articles_json(source_id=None, unread_only=False, bookmarked_only=Fals
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
+# 以这些字符开头的单元格会被 Excel / Numbers 当成公式执行
+CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+# 原生实现与纯 Python 实现语义完全一致（见 native/rssnative.c）
+from app.native import csv_cell
+
+
 def export_articles_csv(source_id=None, unread_only=False, bookmarked_only=False, category=None):
     """CSV：Excel / Numbers / LibreOffice 都能直接打开。
 
@@ -81,14 +88,14 @@ def export_articles_csv(source_id=None, unread_only=False, bookmarked_only=False
     writer.writerow(["id", "source", "title", "link", "published", "read", "bookmarked", "summary"])
     for article in rows:
         writer.writerow([
-            article.id,
-            getattr(sources.get(article.source_id), "name", ""),
-            article.title or "",
-            article.link or "",
-            article.published.isoformat(sep=" ") if article.published else "",
-            "yes" if article.read else "no",
-            "yes" if getattr(article, "bookmarked", False) else "no",
-            (article.summary or "")[:500],
+            csv_cell(article.id),
+            csv_cell(getattr(sources.get(article.source_id), "name", "")),
+            csv_cell(article.title or ""),
+            csv_cell(article.link or ""),
+            csv_cell(article.published.isoformat(sep=" ") if article.published else ""),
+            csv_cell("yes" if article.read else "no"),
+            csv_cell("yes" if getattr(article, "bookmarked", False) else "no"),
+            csv_cell((article.summary or "")[:500]),
         ])
     return buffer.getvalue()
 

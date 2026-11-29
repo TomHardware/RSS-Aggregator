@@ -150,7 +150,19 @@ def verify_credentials(username, password):
 
 
 def client_key():
-    return request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
+    """限流用的来源标识。
+
+    默认只认 `request.remote_addr`：`X-Forwarded-For` 是客户端可伪造的请求头，
+    直接采信等于让攻击者每次换一个值就能绕过失败次数限制。
+    只有部署确实在可信反向代理之后，才通过
+    `security.trust_proxy_headers: true` 显式开启读取转发头。
+    """
+    if current_app.config.get("TRUST_PROXY_HEADERS"):
+        forwarded = request.headers.get("X-Forwarded-For", "")
+        first = forwarded.split(",")[0].strip()
+        if first:
+            return first
+    return request.remote_addr or "unknown"
 
 
 def require_login():

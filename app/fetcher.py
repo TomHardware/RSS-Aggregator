@@ -133,6 +133,11 @@ def _persist(articles):
     except IntegrityError:
         db.session.rollback()
         logger.warning("检测到并发写入造成的重复条目，改为逐条入库")
+    except DBAPIError as exc:
+        # 磁盘满、数据库被锁等底层错误：必须回滚，否则 session 会停留在坏状态
+        db.session.rollback()
+        logger.error("批量入库失败，已回滚: %s", exc)
+        raise
 
     saved = []
     for article in articles:

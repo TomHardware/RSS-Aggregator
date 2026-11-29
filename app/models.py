@@ -3,6 +3,9 @@ from datetime import datetime, timezone
 
 from app import db
 
+# 订阅源地址的最大长度：路由校验、OPML 导入与数据库列宽共用这一个值
+MAX_SOURCE_URL_CHARS = 500
+
 
 def utcnow():
     """naive UTC：与数据库里的 DateTime 列保持一致。"""
@@ -12,7 +15,7 @@ def utcnow():
 class Source(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(200))
-    url = db.Column(db.String(500), unique=True, nullable=False)
+    url = db.Column(db.String(MAX_SOURCE_URL_CHARS), unique=True, nullable=False)
     category = db.Column(db.String(100), default="General")
     interval = db.Column(db.Integer, default=30)  # minutes
     enabled = db.Column(db.Boolean, default=True, nullable=False)

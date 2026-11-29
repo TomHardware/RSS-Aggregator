@@ -42,7 +42,7 @@ fetch:
   max_entries: 50          # 每次抓取最多「新增」多少条（按新增数封顶，历史条目会逐次补齐）
   max_bytes: 8388608       # 单个 feed 响应体上限（字节，默认 8 MB），超出即截断
   initial_async: true      # 添加源后立即返回，首次抓取放到后台线程（避免请求被拖住）
-  user_agent: "RSSAggregator/2.1.2 (+https://github.com/forestwolf-ai/RSS-Aggregator)"
+  user_agent: "RSSAggregator/2.1.3 (+https://github.com/forestwolf-ai/RSS-Aggregator)"
 
 fulltext:
   enabled: true
@@ -51,6 +51,8 @@ fulltext:
   max_bytes: 2097152       # 单篇文章页响应体上限（字节，默认 2 MB）
 
 security:
+  # 只有部署在可信反向代理之后才打开；否则 X-Forwarded-For 可被伪造，登录限流形同虚设
+  trust_proxy_headers: false
   # 是否允许抓取内网/回环地址。默认 false（防 SSRF）；只订阅内网源时再打开
   allow_private_networks: false
   # 校验跨站 POST 的 Origin/Referer（CSRF 的最低成本防线）

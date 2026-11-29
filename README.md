@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README-zh.md)
 
-**Current version: 2.1.2** &nbsp;·&nbsp; `/healthz` reports it too.
+**Current version: 2.1.3** &nbsp;·&nbsp; `/healthz` reports it too.
 
 A feature-rich, self-hosted RSS feed aggregator with scheduled fetching, OPML import/export, full-text extraction, search, email notifications, and a bilingual web interface. Ideal for personal or team use in information aggregation, content monitoring, and reading management.
 
@@ -55,6 +55,10 @@ A feature-rich, self-hosted RSS feed aggregator with scheduled fetching, OPML im
 - **Keyboard view jumps**: press `g` then `a` / `u` / `s` / `t` to jump between All, Unread, Bookmarked and Today.
 - **View-aware pagination**: infinite scroll keeps the current view, so loading more never mixes in other articles.
 - **Clean test runs**: `python run_tests.py` writes every temporary file to `_test-artifacts/` outside the project and cleans up afterwards.
+- **Hardened by default**: login throttling ignores forged `X-Forwarded-For`, CSV export neutralises spreadsheet formulas, and OPML import rejects over-long URLs instead of truncating them.
+- **Timezone-correct Today view**: the day boundary follows `app.timezone` and is converted back to UTC before querying.
+- **Writable health check**: `/healthz` now performs a tiny write probe so a full or read-only disk is reported as unhealthy.
+- **Optional native engine**: hot string paths have a C implementation in `native/rssnative.c` with an identical pure-Python fallback; build with `python native/build.py`.
 - **Light and dark themes**: the web UI follows your system preference automatically and can be switched manually; the choice is remembered per browser.
 - **Bookmarks**: star any article and filter to bookmarked items only, straight from the web interface.
 - **Data export**: download your articles as JSON (full backup), CSV (opens in Excel) or Markdown (reading archive).
@@ -138,10 +142,14 @@ rss_aggregator/
 │   ├── test_v210_bugs.py      # v2.1.0 language switch, file picker, sorting and muting (16 cases)
 │   ├── test_v211_bugs.py      # v2.1.1 per-view identity, filter chips and repo hygiene (12 cases)
 │   ├── test_v212_bugs.py      # v2.1.2 view-aware paging, keyboard jumps and test isolation (13 cases)
+│   ├── test_v213_bugs.py      # v2.1.3 security fixes and the native string engine (18 cases)
 │   ├── test_e2e_smoke.py      # End-to-end smoke test (starts a real server)
 │   └── test_debug_reloader.py # Verifies the scheduler starts only once under --debug
 ├── main.py                  # Web entry point
 ├── run_tests.py             # Test entry point: keeps artifacts outside the project
+├── native/
+│   ├── rssnative.c          # Optional C helpers (string hot paths only)
+│   └── build.py             # Builds the extension when a C compiler exists
 ├── config.yaml              # Configuration file
 ├── requirements.txt         # Python dependencies
 ├── Dockerfile               # Must stay at the build context root (compose uses `build: .`)

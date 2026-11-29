@@ -28,7 +28,7 @@ from app.auth import (
 )
 from app.fetcher import fetch_source
 from app.i18n import translate
-from app.models import Article, Source, utcnow
+from app.models import MAX_SOURCE_URL_CHARS, Article, Source, utcnow
 from app.opml import export_opml, import_opml
 from app.search import search_articles
 from app.security import check_csrf_origin
@@ -41,7 +41,7 @@ DEFAULT_INTERVAL_MINUTES = 30
 PER_PAGE = 50
 MAX_OPML_BYTES = 5 * 1024 * 1024
 FILTER_KEYS = ("q", "source_id", "unread", "lang")
-MAX_URL_CHARS = 500      # 与 Source.url 的列宽一致
+MAX_URL_CHARS = MAX_SOURCE_URL_CHARS   # 与 Source.url 的列宽同源
 MAX_NAME_CHARS = 200     # 与 Source.name 的列宽一致
 MAX_CATEGORY_CHARS = 100  # 与 Source.category 的列宽一致
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
@@ -73,10 +73,25 @@ VIEWS = ("all", "unread", "starred", "today")
 
 
 def _today_start():
-    from datetime import datetime
+    """「今天」的起点，按配置时区计算后换算回 UTC。
 
-    now = utcnow()
-    return datetime(now.year, now.month, now.day)
+    `Article.published` 统一存 naive UTC，所以这里必须把本地零点
+    换算成 UTC naive，否则非 UTC 用户会看到错误的「今天」。
+    """
+    from datetime import datetime, timezone as _tz
+
+    name = str(current_app.config.get("APP_TIMEZONE") or "UTC").strip()
+    try:
+        from zoneinfo import ZoneInfo
+
+        zone = ZoneInfo(name)
+    except Exception:  # noqa: BLE001 - 时区数据缺失或名字非法时退回 UTC
+        logger.warning("时区 %r 不可用，回退到 UTC", name)
+        zone = _tz.utc
+
+    local_now = datetime.now(zone)
+    local_midnight = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
+    return local_midnight.astimezone(_tz.utc).replace(tzinfo=None)
 
 
 def _view_query(view):
@@ -238,6 +253,16 @@ def _thumbnail_helper():
     return _thumb
 
 
+def _native_impl():
+    """当前跑的是 C 加速实现还是纯 Python 回退。"""
+    try:
+        from app.native import describe
+
+        return describe()
+    except Exception:  # noqa: BLE001
+        return "python"
+
+
 def _excluded_terms():
     """屏蔽关键词：来自 URL 参数或配置（config: app.exclude_keywords）。"""
     raw = request.args.get("exclude")
@@ -336,6 +361,7 @@ def _context(**extra):
         ),
         "sidebar_feeds": _sidebar_feeds(),
         "palette_items": _palette_items(),
+        "native_impl": _native_impl(),
         "hl": _highlight_helper(),
         "thumb": _thumbnail_helper(),
         "summary_preview": _summary_helper(),
@@ -815,9 +841,13 @@ def healthz():
     数据库或表结构坏掉时容器仍被判为健康，故障不会被重启发现。
     """
     try:
-        with db.engine.connect() as conn:
+        with db.engine.begin() as conn:
             for table in ("source", "article"):
                 conn.execute(text(f"SELECT 1 FROM {table} LIMIT 1"))
+            # 只读探测发现不了「磁盘满 / 只读挂载 / 库被锁」，这里做一次最小写入探测
+            conn.execute(text("CREATE TEMP TABLE IF NOT EXISTS rss_health_probe (id INTEGER)"))
+            conn.execute(text("INSERT INTO rss_health_probe (id) VALUES (1)"))
+            conn.execute(text("DELETE FROM rss_health_probe"))
     except Exception as exc:  # noqa: BLE001 - 健康检查本身不能抛异常
         logger.warning("健康检查失败: %s", exc)
         return "database unavailable", 503, {"Content-Type": "text/plain; charset=utf-8"}
@@ -955,7 +985,7 @@ def add_source():
     return redirect(url_for("web.index"))
 
 
-def start_background_fetch(source_id, source_name=None):
+def start_background_fetch(source_id, source_name=None, kind="initial_fetch"):
     """在后台线程里完成首次抓取（需要自己推应用上下文）。
 
     并发任务已达上限时返回 None，由调用方回落到同步抓取——
@@ -963,7 +993,7 @@ def start_background_fetch(source_id, source_name=None):
     """
     try:
         task_id = tasks.start(
-            "initial_fetch",
+            kind,
             source_id=source_id,
             source_name=source_name,
             max_concurrent=current_app.config.get("TASKS_MAX_CONCURRENT"),
@@ -1003,7 +1033,12 @@ def delete_source(source_id):
 
 @web_bp.route("/refresh_source/<int:source_id>", methods=["POST"])
 def refresh_source(source_id):
+    """手动刷新单个源：优先放后台，并发满了才同步执行。"""
     source = db.get_or_404(Source, source_id)
+
+    if start_background_fetch(source.id, source.name, kind="manual_fetch") is not None:
+        flash(_t("msg_source_refresh_started"))
+        return redirect(_local_redirect(request.form.get("next"), url_for("web.index")))
     ok, message = fetch_source(source.id, notify=True)
     if ok:
         flash(_t("msg_refresh_ok"))

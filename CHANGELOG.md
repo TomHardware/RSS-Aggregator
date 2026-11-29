@@ -8,6 +8,57 @@
 
 ---
 
+## [2.1.3] - 2026-11-26
+
+安全加固版本：按代码审查修复六处风险，并引入可选的原生字符串引擎。
+Security hardening release: six risks from code review are fixed and an optional native string engine is introduced.
+
+### 安全修复 / Security
+
+- **登录限流不再采信伪造的 `X-Forwarded-For`**：默认只用 `request.remote_addr`，只有在可信反向代理后才通过 `security.trust_proxy_headers` 开启转发头。
+- *Login throttling no longer trusts a forged `X-Forwarded-For`: it uses `request.remote_addr` by default and only reads forwarding headers behind a trusted proxy, enabled by `security.trust_proxy_headers`.*
+- **CSV 导出中和表格公式**：以 `=`、`+`、`-`、`@`、制表符或换行开头的单元格会加上单引号前缀，避免被 Excel 等软件当公式执行。
+- *CSV export neutralises spreadsheet formulas: cells starting with `=`, `+`, `-`, `@`, a tab or a newline get a leading apostrophe so spreadsheet software treats them as text.*
+- **OPML 导入拒绝超长地址**：超过列宽的订阅地址不再截断保存，而是跳过并计入失败，避免订阅到「另一个地址」。
+- *OPML import rejects over-long URLs: instead of truncating a feed address to fit the column, it is skipped and counted as a failure so it never subscribes to a different address.*
+- **健康检查验证可写性**：`/healthz` 在事务里做一次最小写入探测，磁盘满或只读挂载会返回 503。
+- *The health check verifies writability: `/healthz` performs a tiny write probe inside a transaction, returning 503 when the disk is full or mounted read-only.*
+- **入库异常一律回滚**：批量写入遇到底层数据库错误时回滚并向上抛出，不再让 session 停留在坏状态。
+- *Database errors always roll back: a low-level failure during a batch insert now rolls back and re-raises instead of leaving the session in a broken state.*
+- **手动刷新不再阻塞请求**：单个源的手动刷新优先转后台任务，并发已满时才同步执行。
+- *Manual refresh no longer blocks the request: refreshing a single feed is handed to a background task whenever a slot is free.*
+
+### 修复 / Fixed
+
+- **「今天」视图的日期边界用错时区**：原来按 UTC 计算，非 UTC 用户会看到错误的今日范围。
+- *The Today view used the wrong timezone for its day boundary: it was computed in UTC, so users outside UTC saw the wrong range.*
+- 现在按 `app.timezone` 取本地零点，再换算回 UTC 查询。
+- *It now takes local midnight from `app.timezone` and converts it back to UTC for the query.*
+- **健康检查只做只读查询**：数据库可读但不可写时仍被判为健康。
+- *The health check was read-only: a database that was readable but not writable still looked healthy.*
+
+### 新增功能 / Added
+
+- **可选原生字符串引擎**：空白压缩、CSV 单元格与按字符截断提供 C 实现，放在 `native/rssnative.c`。
+- *An optional native string engine: whitespace collapsing, CSV cells and character-safe truncation have C implementations in `native/rssnative.c`.*
+- 没有编译产物时自动回退到语义完全相同的纯 Python 实现，功能不受影响。
+- *Without a compiled artifact it automatically falls back to a pure-Python implementation with identical semantics, so behaviour never changes.*
+- `python native/build.py` 负责构建；没有 C 编译器时会给出明确提示并以非 0 退出。
+- *`python native/build.py` builds it and, when no C compiler is present, prints a clear message and exits non-zero.*
+- 统计页会显示当前生效的字符串引擎（`native` 或 `python`）。
+- *The statistics page reports which string engine is active, `native` or `python`.*
+- C 模块只做纯字符串处理，不接触网络、文件或数据库，便于审计。
+- *The C module only handles pure strings and never touches the network, files or the database, which keeps it auditable.*
+
+### 兼容性 / Compatibility
+
+- 数据库结构不变，无需迁移。
+- *The database schema is unchanged, so no migration is needed.*
+- 未引入 Python 第三方依赖；C 模块完全可选。
+- *No new Python dependency was added and the C module is entirely optional.*
+- 新增 `test_v213_bugs.py`（18 例），测试产物仍写到项目外的 `_test-artifacts/`。
+- *Adds `test_v213_bugs.py` with 18 cases; test artefacts still go to `_test-artifacts/` outside the project.*
+
 ## [2.1.2] - 2026-10-24
 
 测试隔离与交互版本：视图内分页不再串味，新增键盘跳转，测试产物全部移出项目目录。

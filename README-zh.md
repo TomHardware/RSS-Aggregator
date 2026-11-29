@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README-zh.md)
 
-**当前版本：2.1.2** &nbsp;·&nbsp; `/healthz` 也会返回版本号。
+**当前版本：2.1.3** &nbsp;·&nbsp; `/healthz` 也会返回版本号。
 
 一个功能丰富、可自托管的 RSS 订阅聚合器。支持定时抓取、OPML 导入导出、全文提取、关键词搜索过滤、邮件通知，并提供中英文双语 Web 界面。适合个人或团队用于信息聚合、内容监控和阅读管理。
 
@@ -55,6 +55,10 @@
 - **键盘跳视图**：按 `g` 再按 `a` / `u` / `s` / `t`，即可跳到全部 / 未读 / 收藏 / 今天。
 - **分页跟随视图**：无限滚动不会跳出当前视图，加载更多不会混入其它文章。
 - **测试零污染**：`python run_tests.py` 会把所有临时文件写到项目外的 `_test-artifacts/`，结束后自动清理。
+- **默认更安全**：登录限流不再采信可伪造的 `X-Forwarded-For`，CSV 导出中和表格公式，OPML 导入拒绝超长地址而不是截断。
+- **今日视图时区正确**：日期边界跟随 `app.timezone`，查询前换算回 UTC。
+- **可写性健康检查**：`/healthz` 增加最小写入探测，磁盘满或只读挂载会被判为不健康。
+- **可选原生引擎**：字符串热路径提供 C 实现（`native/rssnative.c`），并带等价的纯 Python 回退；用 `python native/build.py` 构建。
 - **浅色与深色主题**：网页自动跟随系统深浅色，也可以手动切换；选择会按浏览器记住。
 - **收藏**：任意文章可加星，并按「只看收藏」过滤，网页上一键完成。
 - **数据导出**：文章可导出为 JSON（完整备份）、CSV（Excel 可直接打开）或 Markdown（阅读归档）。
@@ -138,10 +142,14 @@ rss_aggregator/
 │   ├── test_v210_bugs.py      # v2.1.0 语言切换、文件选择、排序与屏蔽（16 例）
 │   ├── test_v211_bugs.py      # v2.1.1 视图身份、筛选标签与仓库卫生（12 例）
 │   ├── test_v212_bugs.py      # v2.1.2 视图分页、键盘跳转与测试隔离（13 例）
+│   ├── test_v213_bugs.py      # v2.1.3 安全修复与原生字符串引擎（18 例）
 │   ├── test_e2e_smoke.py      # 端到端冒烟测试（会真的启动服务）
 │   └── test_debug_reloader.py # 验证 --debug 下调度器只启动一次
 ├── main.py                  # 网页版入口
 ├── run_tests.py             # 测试入口：产物写到项目外
+├── native/
+│   ├── rssnative.c          # 可选 C 辅助函数（仅字符串热路径）
+│   └── build.py             # 有 C 编译器时构建扩展
 ├── config.yaml              # 配置文件
 ├── requirements.txt         # Python 依赖
 ├── Dockerfile               # 必须留在构建上下文根目录（compose 用 `build: .`）

@@ -8,8 +8,15 @@ SCRIPT_RE = re.compile(r"<(script|style)[^>]*>.*?</\1>", re.IGNORECASE | re.DOTA
 BLANK_RE = re.compile(r"\n{3,}")
 
 
+INLINE_SPACE_RE = re.compile(r"[ \t\f\v]+")
+
+
 def plain_text(raw):
-    """把 HTML 粗切成纯文本：去脚本/样式、去标签、反转义实体。"""
+    """把 HTML 粗切成纯文本：去脚本/样式、去标签、反转义实体。
+
+    注意：这里**只压缩行内空白**（空格/制表符），必须保留换行——
+    段落分隔依赖换行，压平会把多段并成一段。
+    """
     if not raw:
         return ""
     text = SCRIPT_RE.sub(" ", raw)
@@ -17,8 +24,8 @@ def plain_text(raw):
     text = re.sub(r"</p\s*>", "\n\n", text, flags=re.IGNORECASE)
     text = TAG_RE.sub("", text)
     text = html.unescape(text)
-    text = BLANK_RE.sub("\n\n", text)
-    return text.strip()
+    text = INLINE_SPACE_RE.sub(" ", text)
+    return BLANK_RE.sub("\n\n", text).strip()
 
 
 def paragraphs(raw):

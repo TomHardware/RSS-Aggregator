@@ -82,4 +82,8 @@
         <p class="empty"><span class="glyph">📚</span>{{ _('console_no_feeds') }}</p>
     {% endif %}
 </section>
+
+<p style="color:var(--text-3);font-size:12px;margin-top:8px">
+    {{ _('native_impl') }}: <strong>{{ native_impl|default('python') }}</strong>
+</p>
 {% endblock %}

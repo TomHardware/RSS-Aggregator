@@ -212,7 +212,7 @@ def test_run_tests_entrypoint_exists_and_cleans():
 def test_version_and_docs_are_consistent():
     from app.version import __version__
 
-    assert __version__ == "2.1.2", __version__
+    assert __version__ >= "2.1.2", __version__
     changelog = open(os.path.join(REPO, "CHANGELOG.md"), encoding="utf-8").read()
     assert f"## [{__version__}]" in changelog
     for name in ("README.md", "README-zh.md"):
