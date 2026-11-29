@@ -205,3 +205,11 @@ button { font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+.ai-cursor {
+  display: inline-block; width: 7px; height: 14px; margin-left: 2px;
+  background: var(--accent); vertical-align: -2px; border-radius: 1px;
+  animation: ai-blink 1s steps(2, start) infinite;
+}
+@keyframes ai-blink { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ai-cursor { animation: none; } }

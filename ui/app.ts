@@ -15,6 +15,7 @@ interface Article {
   published: number;
   read: boolean;
   bookmarked: boolean;
+  ai_summary: string;
 }
 
 interface StatusPayload {
@@ -36,6 +37,7 @@ const state = {
   aiEnabled: false,
   aiModel: "",
   summarizing: false,
+  streamText: "",
   summaryCache: new Map<number, string>(),
 };
 
@@ -138,7 +140,13 @@ const renderStream = (): void => {
 };
 
 const aiCardHtml = (article: Article): string => {
-  const cached = state.summaryCache.get(article.id) ?? "";
+  const cached =
+    state.summarizing && state.streamText
+      ? state.streamText
+      : state.summaryCache.get(article.id) ?? article.ai_summary ?? "";
+  if (cached) {
+    state.summaryCache.set(article.id, cached);
+  }
   if (!state.aiEnabled) {
     return `
       <div class="ai-card">
@@ -157,7 +165,9 @@ const aiCardHtml = (article: Article): string => {
         </button>
       </div>
       <div class="ai-body${cached ? "" : " is-muted"}" id="ai-body">${
-        cached ? escapeHtml(cached) : `用 OpenAI 兼容模型（${escapeHtml(state.aiModel)}）生成三条要点。`
+        cached
+          ? `${escapeHtml(cached)}<span class="ai-cursor" id="ai-cursor"></span>`
+          : `用 OpenAI 兼容模型（${escapeHtml(state.aiModel)}）生成三条要点。`
       }</div>
     </div>`;
 };
@@ -191,7 +201,8 @@ const renderReader = (): void => {
   el("btn-star").addEventListener("click", () => void toggleBookmark(article.id));
   const summarizeButton = document.getElementById("btn-summarize");
   if (summarizeButton) {
-    summarizeButton.addEventListener("click", () => void summarize(article.id));
+    const hadSummary = Boolean(state.summaryCache.get(article.id) || article.ai_summary);
+    summarizeButton.addEventListener("click", () => summarize(article.id, hadSummary));
   }
 };
 
@@ -206,6 +217,11 @@ const load = async (): Promise<void> => {
     api<{ items: Article[]; total: number }>(`/api/articles?${params.toString()}`),
   ]);
   state.articles = listing.items;
+  for (const item of listing.items) {
+    if (item.ai_summary && !state.summaryCache.has(item.id)) {
+      state.summaryCache.set(item.id, item.ai_summary);
+    }
+  }
   renderStatus(status);
   renderSources(listing.items);
   if (!state.articles.some((item) => item.id === state.activeId)) {
@@ -231,27 +247,72 @@ const toggleBookmark = async (id: number): Promise<void> => {
   await load();
 };
 
-const summarize = async (id: number): Promise<void> => {
+const updateAiBody = (): void => {
+  const body = document.getElementById("ai-body");
+  if (!body) return;
+  body.classList.remove("is-muted");
+  body.innerHTML = `${escapeHtml(state.streamText)}<span class="ai-cursor"></span>`;
+  body.scrollTop = body.scrollHeight;
+};
+
+const summarize = (id: number, force = false): void => {
   if (state.summarizing) return;
   state.summarizing = true;
+  state.streamText = "";
   renderReader();
-  try {
-    const result = await postJson<{ ok: boolean; summary?: string; error?: string }>(
-      "/api/summarize",
-      { id },
-    );
-    if (result.ok && result.summary) {
-      state.summaryCache.set(id, result.summary);
-      toast("AI 总结已生成");
-    } else {
-      toast(result.error ?? "AI 总结失败");
-    }
-  } catch (error) {
-    toast(`AI 总结失败：${(error as Error).message}`);
-  } finally {
+
+  const source = new EventSource(
+    `/api/summarize/stream?id=${id}&force=${force ? 1 : 0}&token=${encodeURIComponent(token)}`,
+  );
+  let settled = false;
+  let received = false;
+
+  const finish = (summary: string): void => {
+    if (settled) return;
+    settled = true;
+    source.close();
     state.summarizing = false;
+    if (summary) {
+      state.summaryCache.set(id, summary);
+    }
     renderReader();
-  }
+  };
+
+  source.onmessage = (event) => {
+    let payload: { delta?: string; done?: boolean; error?: string; cached?: boolean };
+    try {
+      payload = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+    if (payload.delta) {
+      received = true;
+      state.streamText += payload.delta;
+      updateAiBody();
+    }
+    if (payload.error) {
+      toast(`AI 总结失败：${payload.error}`);
+      finish(state.streamText);
+    } else if (payload.done) {
+      toast(received ? "AI 总结完成" : "已从缓存加载");
+      finish(state.streamText);
+    }
+  };
+
+  source.onerror = () => {
+    if (!settled) {
+      toast("AI 流式连接中断");
+      finish(state.streamText);
+    }
+  };
+
+  /* 兜底：30 秒没有收到任何数据就放弃 */
+  window.setTimeout(() => {
+    if (!settled && !received) {
+      toast("AI 响应超时");
+      finish(state.streamText);
+    }
+  }, 30000);
 };
 
 /* ---------------------------------------------------------------------- */

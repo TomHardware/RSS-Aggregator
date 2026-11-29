@@ -43,36 +43,57 @@ def check(label, ok, detail=""):
 
 class MockOpenAI(http.server.BaseHTTPRequestHandler):
     last_request = {}
+    request_count = 0
+    stream_requested = False
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(length).decode("utf-8", "replace")
+        MockOpenAI.request_count += 1
+        MockOpenAI.stream_requested = '"stream":true' in body.replace(" ", "")
         MockOpenAI.last_request = {
             "path": self.path,
             "auth": self.headers.get("Authorization", ""),
             "body": body,
         }
-        if self.path.endswith("/chat/completions"):
-            payload = {
-                "id": "chatcmpl-test",
-                "object": "chat.completion",
-                "choices": [
-                    {
-                        "index": 0,
-                        "message": {"role": "assistant",
-                                    "content": "1. 这是第一条要点\n2. 这是第二条要点\n3. 这是第三条要点"},
-                        "finish_reason": "stop",
-                    }
-                ],
-            }
-            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-        else:
+        if not self.path.endswith("/chat/completions"):
             self.send_error(404)
+            return
+
+        if MockOpenAI.stream_requested:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            pieces = ["1. 第一条要点\n", "2. 第二条要点\n", "3. 第三条要点"]
+            for piece in pieces:
+                payload = {"choices": [{"index": 0, "delta": {"content": piece}}]}
+                frame = "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+                self.wfile.write(frame.encode("utf-8"))
+                self.wfile.flush()
+                time.sleep(0.05)
+            self.wfile.write(b"data: [DONE]\n\n")
+            self.wfile.flush()
+            return
+
+        payload = {
+            "id": "chatcmpl-test",
+            "object": "chat.completion",
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant",
+                                "content": "1. 第一条要点\n2. 第二条要点\n3. 第三条要点"},
+                    "finish_reason": "stop",
+                }
+            ],
+        }
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def log_message(self, *args):
         pass
@@ -184,6 +205,42 @@ def main():
               body_json.get("model") == "gpt-test" and isinstance(body_json.get("messages"), list),
               str(body_json)[:120])
 
+        # SSE 流式
+        before_stream = MockOpenAI.request_count
+        stream_data = request(f"{base}/api/summarize/stream?id=2&token={token}")[1]
+        lines = [line[6:] for line in stream_data.splitlines() if line.startswith("data: ")]
+        deltas = [json.loads(line).get("delta", "") for line in lines if line != "[DONE]"]
+        text = "".join(deltas)
+        check("SSE 返回多条增量", len(lines) >= 3, str(len(lines)))
+        check("SSE 拼接出完整总结", "第一条要点" in text and "第三条要点" in text, text[:80])
+        check("SSE 以 done 结束", '"done":true' in stream_data, stream_data[-80:])
+        check("请求携带 stream=true", MockOpenAI.stream_requested)
+        check("流式调用确实打到了服务", MockOpenAI.request_count > before_stream,
+              str(MockOpenAI.request_count))
+
+        # 缓存：再次请求同一篇应直接命中，不再调用上游
+        before_cached = MockOpenAI.request_count
+        cached_data = request(f"{base}/api/summarize/stream?id=2&token={token}")[1]
+        check("第二次命中缓存", '"cached":true' in cached_data, cached_data[:80])
+        check("命中缓存不再请求上游", MockOpenAI.request_count == before_cached,
+              str(MockOpenAI.request_count))
+        cached_lines = [l[6:] for l in cached_data.splitlines() if l.startswith("data: ")]
+        cached_text = "".join(
+            json.loads(l).get("delta", "") for l in cached_lines if l != "[DONE]"
+        )
+        check("缓存内容可回放", "第三条要点" in cached_text, cached_text[:120])
+
+        # force=1 强制重新生成
+        before_force = MockOpenAI.request_count
+        forced = request(f"{base}/api/summarize/stream?id=2&force=1&token={token}")[1]
+        check("force=1 绕过缓存", MockOpenAI.request_count > before_force and "cached" not in forced,
+              str(MockOpenAI.request_count))
+
+        # 缓存落盘
+        summaries_file = os.path.join(workdir, "data", "summaries.tsv")
+        check("摘要缓存已落盘", os.path.exists(summaries_file) and os.path.getsize(summaries_file) > 0,
+              summaries_file)
+
         # 真实浏览器验证：Playwright 渲染、断言 DOM、点击 AI 总结并截图
         try:
             from playwright.sync_api import sync_playwright
@@ -209,7 +266,7 @@ def main():
                 # 点击生成总结
                 page.locator("#btn-summarize").click()
                 page.wait_for_function(
-                    "() => document.querySelector('#ai-body')?.textContent?.includes('第一条要点')",
+                    "() => document.querySelector('#ai-body')?.textContent?.includes('第三条要点')",
                     timeout=20000,
                 )
                 body = page.locator("#ai-body").inner_text()

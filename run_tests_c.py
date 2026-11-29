@@ -97,6 +97,11 @@ def main():
         code, output = run("界面与 AI 集成", [sys.executable, ui_test], ROOT, env)
         results.append(("界面与 AI 集成", code, output))
 
+    landing_test = os.path.join(ROOT, "tests", "test_landing.py")
+    if os.path.exists(landing_test):
+        code, output = run("介绍页", [sys.executable, landing_test], ROOT, env)
+        results.append(("介绍页", code, output))
+
     # 清理项目内可能残留的测试目录
     cleaned = []
     for name in os.listdir(ROOT):

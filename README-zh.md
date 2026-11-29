@@ -1,8 +1,9 @@
 # RSS Aggregator
 
-**当前版本：2.2.0** · C 核心 + TypeScript/CSS 界面的本地 RSS 阅读器。
+**当前版本：2.2.1** · C 核心 + TypeScript/CSS 界面的本地 RSS 阅读器。
 
 仓库地址：<https://github.com/TomHardware/RSS-Aggregator>
+在线介绍页：**<https://tomhardware.github.io/RSS-Aggregator/>**
 
 ## 架构
 
@@ -16,7 +17,9 @@
 
 - 三个视图（全部 / 未读 / 收藏）、即时搜索、键盘导航。
 - 文章流与阅读区同屏，未读圆点与收藏星标一眼可见。
-- **AI 总结卡片**：一键为当前文章生成三条要点。
+- **AI 总结卡片**：一键生成三条要点，通过 SSE 边生成边显示。
+- **按文章的摘要缓存**：结果保存在 `data/summaries.tsv`，再次打开立即回放。
+- **WebView2 窗口**：界面直接在原生窗口里承载，没有外层浏览器进程。
 - 添加订阅源、后台刷新、OPML 导入导出。
 - 「检查更新」入口指向 GitHub 仓库。
 

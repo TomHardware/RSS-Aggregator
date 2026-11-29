@@ -1,8 +1,9 @@
 # RSS Aggregator
 
-**Current version: 2.2.0** · A local RSS reader with a C core and a TypeScript + CSS interface.
+**Current version: 2.2.1** · A local RSS reader with a C core and a TypeScript + CSS interface.
 
 Repository: <https://github.com/TomHardware/RSS-Aggregator>
+Landing page: **<https://tomhardware.github.io/RSS-Aggregator/>**
 
 ## Architecture
 
@@ -17,7 +18,9 @@ Repository: <https://github.com/TomHardware/RSS-Aggregator>
 
 - Three views (All / Unread / Bookmarked), instant search, keyboard navigation.
 - Article stream and reading pane in one window, with unread dots and bookmark stars.
-- **AI summary card** — one click generates three bullet points for the selected article.
+- **AI summary card** — one click generates three bullet points, streamed over SSE as they are produced.
+- **Per-article summary cache** — results persist in `data/summaries.tsv` and replay instantly.
+- **WebView2 window** — the interface is hosted directly in a native window, with no outer browser process.
 - Add feeds, refresh in the background, import and export OPML.
 - Check-for-updates entry pointing at the GitHub repository.
 

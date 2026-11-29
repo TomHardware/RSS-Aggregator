@@ -8,6 +8,53 @@
 
 ---
 
+## [2.2.1] - 2026-11-29
+
+流式与内嵌版本：AI 总结改为 SSE 流式输出，摘要按文章缓存，窗口换成 WebView2，并新增官方介绍页。
+Streaming and embedding release: AI summaries stream over SSE, summaries are cached per article, the window uses WebView2, and an official landing page ships with the project.
+
+### 新增功能 / Added
+
+- **SSE 流式总结**：AI 返回的文字逐段出现在卡片里，不再等整段生成完才显示。
+- *SSE streaming summaries: text appears in the card as it is generated instead of waiting for the whole answer.*
+- **按文章的摘要缓存**：每篇生成过的文章都会把结果写入 `data/summaries.tsv`，再次打开立即回放。
+- *Per-article summary cache: every generated summary is written to `data/summaries.tsv` and replayed instantly next time.*
+- 缓存按模型区分，换模型不会误用旧结果。
+- *The cache is keyed by model, so switching models never reuses an old answer.*
+- **重新总结**：卡片上的按钮会带上强制标记，绕过缓存重新生成。
+- *Regenerate: the card's button forces a fresh generation that bypasses the cache.*
+- **增量保留**：即使生成中途失败，已经拿到的部分也会存入缓存，不会白等。
+- *Incremental retention: even if generation fails midway, the text already received is kept in the cache.*
+- **WebView2 内嵌窗口**：主窗口直接承载界面，不再依赖外层 Edge 进程与地址栏。
+- *WebView2 embedded window: the main window hosts the interface directly, with no outer Edge process or address bar.*
+- **官方介绍页**：新增 `docs/` 站点，可直接发布到 GitHub Pages。
+- *An official landing page: a `docs/` site ready to publish on GitHub Pages.*
+- README 双语版本都加上了介绍页链接。
+- *Both README languages now link to the landing page.*
+
+### 改进 / Changed
+
+- 前端从一次性请求改为 `EventSource`，并在卡片里显示流式光标。
+- *The front end switched from a one-shot request to `EventSource` and shows a streaming cursor in the card.*
+- 文章列表接口会带上已缓存的摘要，选中文章即可看到历史结果。
+- *The article list endpoint now carries cached summaries, so selecting an article shows previous results immediately.*
+- 窗口标题、版本号与日志统一到 2.2.1。
+- *Window title, version and logs are unified on 2.2.1.*
+
+### 修复 / Fixed
+
+- **AI 按钮无响应**：`renderReader` 中的局部变量遮蔽了同名函数，点击时抛异常。
+- *The AI button did nothing: a local variable in `renderReader` shadowed the function of the same name and threw on click.*
+
+### 兼容性 / Compatibility
+
+- 数据格式不变，旧的 `data/` 目录可直接沿用，新增 `summaries.tsv`。
+- *The data format is unchanged; an existing `data/` directory keeps working and gains a `summaries.tsv`.*
+- WebView2 需要系统已安装 WebView2 Runtime（Windows 10/11 通常自带）。
+- *WebView2 requires the WebView2 Runtime, which Windows 10 and 11 normally ship with.*
+- 未配置 `ai.api_key` 时 AI 卡片只显示配置提示，其余功能不受影响。
+- *Without `ai.api_key` the AI card only shows configuration hints and everything else keeps working.*
+
 ## [2.2.0] - 2026-11-29
 
 桌面上位版本：整个应用用 C 重写为原生 Windows 桌面程序，网页版移除。
