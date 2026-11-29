@@ -4,7 +4,7 @@ import os
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGE = "file:///" + os.path.join(ROOT, "docs", "index.html").replace("\\", "/")
+PAGE = "file:///" + os.path.join(ROOT, "index.html").replace("\\", "/")
 
 checks = []
 
