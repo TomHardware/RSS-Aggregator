@@ -1,0 +1,25 @@
+# RSS Aggregator 2.2.0 —— C 核心 + TypeScript/CSS 界面
+app:
+  name: "RSS Aggregator"
+
+database:
+  # TSV 数据目录（相对路径按可执行文件所在目录解析）
+  data_dir: data
+
+ui:
+  # 前端目录（index.html + app.js + style.css）
+  dir: ui
+
+ai:
+  # OpenAI 兼容接口：base_url 指向服务根，程序会请求 {base_url}/chat/completions
+  enabled: true
+  base_url: "https://api.openai.com/v1"
+  api_key: ""            # 填入你的 key 后重启即可使用 AI 总结
+  model: "gpt-4o-mini"
+  prompt: "用中文把下面这篇文章总结成 3 条要点，每条不超过 40 字，直接给结论。"
+  timeout: 60
+
+log:
+  # 0=DEBUG 1=INFO 2=WARN 3=ERROR
+  level_num: 2
+  file: rssagg.log

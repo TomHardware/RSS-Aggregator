@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RSS Aggregator</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand">
+        <span class="brand-mark">R</span>
+        <div class="brand-text">
+          <strong>RSS Aggregator</strong>
+          <small id="version">本地阅读器</small>
+        </div>
+      </div>
+
+      <nav class="views" id="views" role="tablist" aria-label="视图">
+        <button class="view-tab is-active" data-view="all" role="tab">全部</button>
+        <button class="view-tab" data-view="unread" role="tab">未读</button>
+        <button class="view-tab" data-view="starred" role="tab">收藏</button>
+      </nav>
+
+      <div class="rail-section">
+        <p class="rail-title">订阅源</p>
+        <ul class="source-list" id="sources"></ul>
+      </div>
+
+      <div class="rail-footer">
+        <button class="ghost-btn" id="btn-refresh">刷新订阅</button>
+        <button class="ghost-btn" id="btn-add">添加源</button>
+        <button class="ghost-btn" id="btn-update">检查更新</button>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="search-wrap">
+          <input id="search" type="search" placeholder="搜索标题或摘要…" autocomplete="off" />
+        </div>
+        <div class="topbar-meta" id="status-line">正在加载…</div>
+      </header>
+
+      <div class="columns">
+        <section class="stream" id="stream" aria-label="文章列表"></section>
+        <section class="reader" id="reader" aria-live="polite">
+          <div class="reader-placeholder">
+            <p class="placeholder-title">选择左侧文章开始阅读</p>
+            <p class="placeholder-sub">或按 ↑ ↓ 浏览，Enter 打开原文</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <form class="modal-card" id="add-form">
+      <h2>添加订阅源</h2>
+      <label>名称<input name="name" required placeholder="例如：少数派" /></label>
+      <label>订阅地址<input name="url" required placeholder="https://example.com/feed.xml" /></label>
+      <div class="modal-actions">
+        <button type="button" class="ghost-btn" id="modal-cancel">取消</button>
+        <button type="submit" class="primary-btn">添加</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

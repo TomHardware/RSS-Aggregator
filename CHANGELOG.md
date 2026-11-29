@@ -8,6 +8,97 @@
 
 ---
 
+## [2.2.0] - 2026-11-29
+
+桌面上位版本：整个应用用 C 重写为原生 Windows 桌面程序，网页版移除。
+Desktop-first release: the whole application is rewritten in C as a native Windows desktop program, and the web version is removed.
+
+### 界面与 AI 扩展 / Interface and AI extension
+
+- **TypeScript + CSS 界面**：前端由 `ui/app.ts` 与 `ui/style.css` 构建，esbuild 打包成单个文件后由 C 服务托管。
+- *A TypeScript and CSS interface: the front end is built from `ui/app.ts` and `ui/style.css`, bundled by esbuild into a single file served by the C core.*
+- **本地回环服务**：只绑定 `127.0.0.1`，每次启动生成随机令牌，API 必须携带令牌才能访问。
+- *A loopback-only service: it binds `127.0.0.1`, generates a random token per launch, and every API call must present that token.*
+- **桌面应用窗口**：启动器用系统自带的 Edge 应用窗口承载界面，没有地址栏，也不监听公网端口。
+- *A desktop app window: the launcher hosts the interface in an Edge app window, with no address bar and no public port.*
+- **OpenAI 兼容的 AI 总结**：C 核心代为请求 `chat/completions`，把三条要点回填到阅读区的 AI 卡片。
+- *OpenAI-compatible AI summaries: the C core calls `chat/completions` on your behalf and renders three bullet points into the AI card.*
+- **密钥不出后端**：API 密钥只存在于 C 进程与配置文件中，浏览器端拿不到。
+- *The key never leaves the backend: the API key lives only in the C process and the configuration file, never in the browser.*
+- **可配置的模型与提示词**：`ai.base_url`、`ai.api_key`、`ai.model`、`ai.prompt` 均可改。
+- *Configurable model and prompt: `ai.base_url`, `ai.api_key`, `ai.model` and `ai.prompt` are all adjustable.*
+- **一键生成**：AI 卡片提供「生成总结 / 重新总结」按钮，结果按文章缓存，切回不重复请求。
+- *One-click generation: the AI card offers generate and regenerate buttons, and results are cached per article so switching back does not re-request.*
+- **界面测试**：用无头浏览器驱动真实界面，点击「生成总结」并断言三条要点出现。
+- *Interface testing: a headless browser drives the real UI, clicks generate and asserts the three bullet points appear.*
+
+### 新增功能 / Added
+
+- **原生桌面程序**：双击即用，不需要浏览器、Python 运行时或任何第三方运行库。
+- *A native desktop program: double-click to run, with no browser, Python runtime or third-party runtime library required.*
+- **本地数据文件**：订阅源与文章保存在本地 TSV 文件里，复制目录即可备份或迁移。
+- *Local data files: feeds and articles live in local TSV files, so copying the folder is enough to back up or migrate.*
+- **三区阅读界面**：顶部品牌与操作区、左侧文章流、右侧正文区，一屏内完成浏览与阅读。
+- *A three-zone reading layout: brand and actions at the top, the article stream on the left and the reading pane on the right.*
+- **视图切换按钮**：全部、未读、收藏三个按钮直接切换，当前视图高亮显示。
+- *View switch buttons: All, Unread and Bookmarked switch instantly, with the active view highlighted.*
+- **未读圆点与收藏星标**：列表用圆点标记未读、用星标标记收藏，扫一眼就知道该读什么。
+- *Unread dots and bookmark stars: the list marks unread items with a dot and bookmarks with a star, so it is obvious what to read next.*
+- **即时搜索**：输入即过滤标题与摘要，不需要按回车。
+- *Instant search: typing filters titles and summaries immediately, with no need to press Enter.*
+- **键盘优先**：上下键选择、回车打开原文、空格切换已读、Ctrl+B 收藏、F5 刷新。
+- *Keyboard first: arrows select, Enter opens the original, Space toggles read, Ctrl+B bookmarks and F5 refreshes.*
+- **检查更新按钮**：一键查询 GitHub 仓库的最新版本，发现新版本时直接给出下载入口。
+- *A check-for-updates button: one click queries the latest version on the GitHub repository and offers a download link when a newer one exists.*
+- 更新检查对应的仓库地址是 `https://github.com/TomHardware/RSS-Aggregator`。
+- *The update check points at `https://github.com/TomHardware/RSS-Aggregator`.*
+- **后台抓取**：启动后立即在后台抓取，界面不会卡住；之后按订阅源间隔自动刷新。
+- *Background fetching: fetching starts in the background right after launch so the interface never freezes, and repeats on each feed's interval.*
+- **订阅源管理**：可直接添加订阅源，也支持 OPML 导入与导出，方便从其它阅读器迁移。
+- *Feed management: feeds can be added directly, and OPML import and export make it easy to migrate from another reader.*
+- **单文件可执行**：主程序约 280 KB，命令行工具约 260 KB，拷贝即用。
+- *A single-file executable: the main program is about 280 KB and the command-line tool about 260 KB, ready by copying.*
+- **命令行工具**：支持抓取、列出、添加源、OPML 往返、统计、生成口令哈希与自检。
+- *A command-line tool: fetching, listing, adding feeds, OPML round-trips, counts, password hashing and self-checks.*
+
+### 改进 / Changed
+
+- **界面重做为克制风格**：浅色背景、白色卡片、充足留白、单一紫色强调色，视觉参考 DeepSeek 官网。
+- *The interface is redesigned in a restrained style: light background, white cards, generous whitespace and a single violet accent, visually informed by the DeepSeek site.*
+- **列表与详情自绘**：不再使用系统默认控件外观，行高、选中态、分隔线全部统一。
+- *The list and reading pane are custom-drawn: no default widget look, with consistent row height, selection state and dividers.*
+- **状态栏内联显示**：文章数、未读数与订阅源数量在窗口底部一行内呈现。
+- *An inline status bar shows article, unread and feed counts on a single line at the bottom.*
+- **网页版归档**：原 Flask 实现移入 `legacy/python/`，仅作参考，不再随程序启动。
+- *The web version is archived: the former Flask implementation moved to `legacy/python/` for reference and no longer starts with the app.*
+
+### 修复 / Fixed
+
+- **带 BOM 的数据文件导致首条记录丢失**：读取时识别并跳过 UTF-8 BOM。
+- *A BOM in a data file caused the first record to be lost: UTF-8 BOMs are now detected and skipped.*
+- **异常 id 会丢文章**：读到的 id 不合法时会补一个新编号，而不是丢弃整条记录。
+- *Invalid ids dropped articles: an illegal id is now given a fresh number instead of discarding the record.*
+- **首次启动详情区为空**：启动时自动选中最新一篇，右侧立即显示内容。
+- *The reading pane was empty on first launch: the newest article is selected automatically so the right side shows content immediately.*
+
+### 测试 / Tests
+
+- 45 项 C 单元测试：字符串工具、配置解析、存储往返、密码学标准向量、OPML 往返、BOM 容错。
+- *45 C unit tests: string helpers, configuration parsing, storage round-trips, cryptographic standard vectors, OPML round-trips and BOM tolerance.*
+- 3 套集成冒烟：单元测试、命令行自检与 OPML 往返、桌面界面启动并自截图。
+- *Three integration smoke suites: unit tests, CLI self-check with OPML round-trip, and launching the desktop UI to capture its own screenshot.*
+- 所有测试产物写到项目外的 `_test-artifacts/`，运行结束后项目目录保持干净。
+- *All test artefacts go to `_test-artifacts/` outside the project, leaving the project directory clean afterwards.*
+
+### 兼容性 / Compatibility
+
+- 仅支持 Windows 桌面；数据格式为纯文本，可跨平台读取。
+- *Windows desktop only; the data format is plain text and can be read on any platform.*
+- 不再提供网页服务，也没有 HTTP 端口暴露。
+- *No web service is provided and no HTTP port is exposed.*
+- 从旧版本迁移时，把原 `data/` 目录放到程序旁边即可。
+- *To migrate from an older version, place the former `data/` directory next to the program.*
+
 ## [2.1.3] - 2026-11-26
 
 安全加固版本：按代码审查修复六处风险，并引入可选的原生字符串引擎。

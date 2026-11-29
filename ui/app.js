@@ -1,0 +1,36 @@
+(()=>{var s={view:"all",search:"",articles:[],activeId:0,aiEnabled:!1,aiModel:"",summarizing:!1,summaryCache:new Map},p=(()=>{let t=new URLSearchParams(location.search).get("token");return t?(sessionStorage.setItem("rss_token",t),t):sessionStorage.getItem("rss_token")??""})(),i=t=>{let e=document.getElementById(t);if(!e)throw new Error(`missing element: ${t}`);return e},g=async(t,e)=>{let a=t.includes("?")?`${t}&token=${p}`:`${t}?token=${p}`,r=await fetch(a,e);if(!r.ok){let n=await r.text();throw new Error(n||`HTTP ${r.status}`)}return await r.json()},l=(t,e)=>g(t,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(e)}),w=t=>{if(!t)return"";let e=new Date(t*1e3),a=r=>String(r).padStart(2,"0");return`${e.getFullYear()}-${a(e.getMonth()+1)}-${a(e.getDate())} ${a(e.getHours())}:${a(e.getMinutes())}`},o=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"),b=0,d=t=>{let e=i("toast");e.textContent=t,e.hidden=!1,window.clearTimeout(b),b=window.setTimeout(()=>{e.hidden=!0},2600)},h=t=>{s.aiEnabled=t.ai,s.aiModel=t.ai_model,i("version").textContent=`v${t.version}`,i("status-line").textContent=`${t.articles} \u7BC7 \xB7 \u672A\u8BFB ${t.unread} \xB7 ${t.sources} \u4E2A\u6E90`},y=t=>{let e=Array.from(new Set(t.map(a=>a.source).filter(Boolean)));i("sources").innerHTML=e.map(a=>`<li><span class="source-dot"></span><span>${o(a)}</span></li>`).join("")},f=()=>{let t=i("stream");if(s.articles.length===0){t.innerHTML='<div class="stream-empty">\u8FD9\u91CC\u8FD8\u6CA1\u6709\u6587\u7AE0\u3002<br />\u70B9\u5DE6\u4E0B\u89D2\u300C\u6DFB\u52A0\u6E90\u300D\u5F00\u59CB\u3002</div>';return}t.innerHTML=s.articles.map(e=>{let a=e.id===s.activeId?" is-active":"",r=e.read?"":'<span class="unread-dot"></span>',n=e.bookmarked?'<span class="star">\u2605</span>':"";return`
+        <button class="article${a}" data-id="${e.id}">
+          <p class="article-title">${r}<span>${o(e.title)}</span>${n}</p>
+          <p class="article-meta"><span>${o(e.source)}</span><span>\xB7</span><span>${w(e.published)}</span></p>
+        </button>`}).join("")},$=t=>{let e=s.summaryCache.get(t.id)??"";return s.aiEnabled?`
+    <div class="ai-card" data-ai-for="${t.id}">
+      <div class="ai-head">
+        <div class="ai-title"><span class="ai-badge">AI</span>\u603B\u7ED3</div>
+        <button class="ghost-btn" id="btn-summarize" ${s.summarizing?"disabled":""}>
+          ${s.summarizing?"\u6B63\u5728\u603B\u7ED3\u2026":e?"\u91CD\u65B0\u603B\u7ED3":"\u751F\u6210\u603B\u7ED3"}
+        </button>
+      </div>
+      <div class="ai-body${e?"":" is-muted"}" id="ai-body">${e?o(e):`\u7528 OpenAI \u517C\u5BB9\u6A21\u578B\uFF08${o(s.aiModel)}\uFF09\u751F\u6210\u4E09\u6761\u8981\u70B9\u3002`}</div>
+    </div>`:`
+      <div class="ai-card">
+        <div class="ai-head">
+          <div class="ai-title"><span class="ai-badge">AI</span>\u603B\u7ED3</div>
+        </div>
+        <div class="ai-body is-muted">\u672A\u914D\u7F6E AI\u3002\u5728 config.yaml \u586B\u5165 ai.api_key \u540E\u91CD\u542F\u5373\u53EF\u4F7F\u7528\u3002</div>
+      </div>`},m=()=>{let t=i("reader"),e=s.articles.find(r=>r.id===s.activeId);if(!e){t.innerHTML=`
+      <div class="reader-placeholder">
+        <p class="placeholder-title">\u9009\u62E9\u5DE6\u4FA7\u6587\u7AE0\u5F00\u59CB\u9605\u8BFB</p>
+        <p class="placeholder-sub">\u6216\u6309 \u2191 \u2193 \u6D4F\u89C8\uFF0CEnter \u6253\u5F00\u539F\u6587</p>
+      </div>`;return}t.innerHTML=`
+    <div class="reader-head">
+      <p class="reader-source">${o(e.source)} \xB7 ${w(e.published)}</p>
+      <h1 class="reader-title">${o(e.title)}</h1>
+      <hr class="reader-divider" />
+      <div class="reader-body">${o(e.summary||"\uFF08\u8FD9\u7BC7\u6CA1\u6709\u6458\u8981\uFF0C\u70B9\u4E0B\u65B9\u6309\u94AE\u9605\u8BFB\u539F\u6587\uFF09")}</div>
+    </div>
+    <div class="reader-actions">
+      <a class="primary-btn" href="${o(e.link)}" target="_blank" rel="noopener noreferrer">\u6253\u5F00\u539F\u6587</a>
+      <button class="ghost-btn" id="btn-read">${e.read?"\u6807\u4E3A\u672A\u8BFB":"\u6807\u4E3A\u5DF2\u8BFB"}</button>
+      <button class="ghost-btn" id="btn-star">${e.bookmarked?"\u53D6\u6D88\u6536\u85CF":"\u6536\u85CF"}</button>
+    </div>
+    ${$(e)}`,i("btn-read").addEventListener("click",()=>void k(e.id)),i("btn-star").addEventListener("click",()=>void E(e.id));let a=document.getElementById("btn-summarize");a&&a.addEventListener("click",()=>void T(e.id))},c=async()=>{let t=new URLSearchParams({view:s.view});s.search&&t.set("q",s.search);let[e,a]=await Promise.all([g("/api/status"),g(`/api/articles?${t.toString()}`)]);s.articles=a.items,h(e),y(a.items),s.articles.some(r=>r.id===s.activeId)||(s.activeId=s.articles.length?s.articles[0].id:0),f(),m()},v=t=>{s.activeId=t,f(),m()},k=async t=>{await l("/api/mark-read",{id:t}),await c()},E=async t=>{await l("/api/bookmark",{id:t}),await c()},T=async t=>{if(!s.summarizing){s.summarizing=!0,m();try{let e=await l("/api/summarize",{id:t});e.ok&&e.summary?(s.summaryCache.set(t,e.summary),d("AI \u603B\u7ED3\u5DF2\u751F\u6210")):d(e.error??"AI \u603B\u7ED3\u5931\u8D25")}catch(e){d(`AI \u603B\u7ED3\u5931\u8D25\uFF1A${e.message}`)}finally{s.summarizing=!1,m()}}},L=()=>{i("views").addEventListener("click",a=>{let r=a.target.closest(".view-tab");r&&(s.view=r.dataset.view??"all",document.querySelectorAll(".view-tab").forEach(n=>{n.classList.toggle("is-active",n===r)}),c())}),i("stream").addEventListener("click",a=>{let r=a.target.closest(".article");r?.dataset.id&&v(Number(r.dataset.id))});let t=0;i("search").addEventListener("input",a=>{s.search=a.target.value.trim(),window.clearTimeout(t),t=window.setTimeout(()=>void c(),160)}),i("btn-refresh").addEventListener("click",async()=>{d("\u6B63\u5728\u5237\u65B0\u8BA2\u9605\u6E90\u2026");try{let a=await l("/api/refresh",{});d(a.added>0?`\u5237\u65B0\u5B8C\u6210\uFF0C\u65B0\u589E ${a.added} \u7BC7`:"\u5DF2\u662F\u6700\u65B0"),await c()}catch(a){d(`\u5237\u65B0\u5931\u8D25\uFF1A${a.message}`)}});let e=i("modal");i("btn-add").addEventListener("click",()=>{e.hidden=!1,i("add-form").querySelector("input[name=name]")?.focus()}),i("modal-cancel").addEventListener("click",()=>{e.hidden=!0}),e.addEventListener("click",a=>{a.target===e&&(e.hidden=!0)}),i("add-form").addEventListener("submit",async a=>{a.preventDefault();let r=a.target,n=new FormData(r);try{await l("/api/sources",{name:String(n.get("name")??""),url:String(n.get("url")??"")}),e.hidden=!0,r.reset(),d("\u5DF2\u6DFB\u52A0\uFF0C\u6B63\u5728\u6293\u53D6\u2026"),await l("/api/refresh",{}),await c()}catch(u){d(`\u6DFB\u52A0\u5931\u8D25\uFF1A${u.message}`)}}),i("btn-update").addEventListener("click",()=>{window.open("https://github.com/TomHardware/RSS-Aggregator","_blank","noopener")}),document.addEventListener("keydown",a=>{if(a.target.tagName==="INPUT")return;let r=s.articles.findIndex(n=>n.id===s.activeId);if(a.key==="ArrowDown"&&r+1<s.articles.length)a.preventDefault(),v(s.articles[r+1].id);else if(a.key==="ArrowUp"&&r>0)a.preventDefault(),v(s.articles[r-1].id);else if(a.key==="Enter"){let n=s.articles.find(u=>u.id===s.activeId);n&&window.open(n.link,"_blank","noopener")}})},I=async()=>{L();try{await c()}catch(t){i("status-line").textContent=`\u52A0\u8F7D\u5931\u8D25\uFF1A${t.message}`}window.setInterval(()=>{c().catch(()=>{})},6e4)};I();})();
